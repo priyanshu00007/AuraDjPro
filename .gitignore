@@ -1,0 +1,8 @@
+﻿bin/
+obj/
+AuraDJPro_App/
+AuraDJPro_Lite/
+.vs/
+*.exe
+*.pdb
+*.user
