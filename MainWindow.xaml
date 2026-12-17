@@ -37,6 +37,8 @@
                     </Border>
                     <TextBlock x:Name="TxtClock" Text="12:00:00" FontFamily="Consolas" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,14,0"/>
                     <Button Content="↺ RESET MIXER" Style="{StaticResource HwButton}" Padding="9,4" Click="BtnResetMixer_Click"/>
+                    <Button x:Name="BtnAutoMix" Content="⚡ AUTO-MIX: OFF" Style="{StaticResource HwButton}" Padding="9,4" Margin="6,0,0,0" Foreground="#FACC15" Click="BtnAutoMix_Click"/>
+
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -126,6 +128,7 @@
                     </Grid>
                     <Button x:Name="BtnReloopA" DockPanel.Dock="Top" Content="RELOOP" Style="{StaticResource HwButton}" Height="26" Margin="0,0,0,6" Click="BtnReloopA_Click"/>
                     <Button x:Name="BtnEchoA" DockPanel.Dock="Bottom" Content="DUB ECHO: OFF" Style="{StaticResource HwButton}" Height="28" Foreground="#00E5FF" Click="BtnEchoA_Click"/>
+                <Button x:Name="BtnStemA" DockPanel.Dock="Bottom" Content="STEM: FULL" Style="{StaticResource HwButton}" Height="26" Margin="0,0,0,4" Foreground="#34D399" Click="BtnStemA_Click"/>
                 </DockPanel>
             </Border>
 
@@ -324,6 +327,7 @@
                     </Grid>
                     <Button x:Name="BtnReloopB" DockPanel.Dock="Top" Content="RELOOP" Style="{StaticResource HwButton}" Height="26" Margin="0,0,0,6" Click="BtnReloopB_Click"/>
                     <Button x:Name="BtnEchoB" DockPanel.Dock="Bottom" Content="DUB ECHO: OFF" Style="{StaticResource HwButton}" Height="28" Foreground="#FF2A6D" Click="BtnEchoB_Click"/>
+                <Button x:Name="BtnStemB" DockPanel.Dock="Bottom" Content="STEM: FULL" Style="{StaticResource HwButton}" Height="26" Margin="0,0,0,4" Foreground="#34D399" Click="BtnStemB_Click"/>
                 </DockPanel>
             </Border>
         </Grid>

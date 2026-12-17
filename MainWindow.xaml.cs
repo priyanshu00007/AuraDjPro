@@ -25,8 +25,12 @@ public partial class MainWindow : Window
     private readonly List<Rectangle> _vuSegsR = new();
 
     private string _currentFolderFilter = "all";
+
     private bool _loadNextToA = true;
 
+    private bool _autoMixEnabled;
+    private bool _autoMixFading;
+    private bool _autoMixFadeToB;
     private static readonly Color[] CueColors =
     {
         Color.FromRgb(6, 182, 212),   Color.FromRgb(236, 72, 153),
@@ -193,8 +197,9 @@ public partial class MainWindow : Window
         UpdateVuColumn(_vuSegsL, Master.PeakLevelL);
         UpdateVuColumn(_vuSegsR, Master.PeakLevelR);
         BtnOpenGodLab.Content = $"⚛ 45-DSP LAB ({Master.ActiveProcessors.Count})";
+        RunAutoMixStep();
     }
-
+    
     private static void UpdateDeckHud(DeckEngine d, Controls.JogWheelControl jog,
         TextBlock txtTime, TextBlock txtBpm, TextBlock txtTopBpm, Button btnPlay, Rectangle phaseBar)
     {
@@ -610,7 +615,7 @@ public partial class MainWindow : Window
         }
         RefreshCrateUI();
     }
-private void BtnDspBypass_Click(object s, RoutedEventArgs e)
+    private void BtnDspBypass_Click(object s, RoutedEventArgs e)
     {
         Master.IsBypassed = !Master.IsBypassed;
         BtnDspBypass.Content = Master.IsBypassed ? "DSP: BYPASS" : "DSP: ON";
@@ -682,4 +687,5 @@ private void BtnDspBypass_Click(object s, RoutedEventArgs e)
             case Key.D3: SliderCrossfader.Value = 1; break;
         }
     }
+
 }

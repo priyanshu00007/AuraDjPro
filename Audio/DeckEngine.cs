@@ -27,12 +27,15 @@ public sealed class DeckEngine
     public float ChannelFader { get; set; } = 0.85f;
     public float CrossfaderGain { get; set; } = 0.707f;
     public bool DubEchoEnabled { get; set; }
+    public int StemMode { get; private set; } // 0=Full, 1=Vocal, 2=Inst, 3=NoBass
 
+    private double _userLowDb, _userMidDb, _userHighDb, _userFilterVal;
     private readonly StereoBiquad _eqLow = new();
     private readonly StereoBiquad _eqMid = new();
     private readonly StereoBiquad _eqHigh = new();
     private readonly StereoBiquad _filterLp = new();
     private readonly StereoBiquad _filterHp = new();
+    private readonly StereoBiquad _stemSubLp = new();
 
     private readonly DelayBuffer _echoL = new(AudioSynthesizerAndBpm.EngineSampleRate * 2);
     private readonly DelayBuffer _echoR = new(AudioSynthesizerAndBpm.EngineSampleRate * 2);
@@ -44,8 +47,8 @@ public sealed class DeckEngine
     public DeckEngine(string id)
     {
         Id = id;
-        SetEq(0, 0, 0);
-        SetFilter(0);
+        _stemSubLp.SetCoefficients(BiquadType.LowPass, AudioSynthesizerAndBpm.EngineSampleRate, 160, 0.707);
+        ApplyToneFilters();
     }
 
     public double EffectiveRate => Math.Clamp(1.0 + PitchOffset * PitchRange + BendOffset, 0.25, 2.0);
@@ -89,32 +92,59 @@ public sealed class DeckEngine
 
     public void SetEq(double lowDb, double midDb, double highDb)
     {
-        const int sr = AudioSynthesizerAndBpm.EngineSampleRate;
-        _eqLow.SetCoefficients(BiquadType.LowShelf, sr, 250, 0.707, lowDb);
-        _eqMid.SetCoefficients(BiquadType.Peaking, sr, 1000, 1.0, midDb);
-        _eqHigh.SetCoefficients(BiquadType.HighShelf, sr, 4000, 0.707, highDb);
+        _userLowDb = lowDb;
+        _userMidDb = midDb;
+        _userHighDb = highDb;
+        ApplyToneFilters();
     }
 
     public void SetFilter(double val)
     {
+        _userFilterVal = val;
+        ApplyToneFilters();
+    }
+
+    public void SetStemMode(int mode)
+    {
+        StemMode = mode % 4;
+        ApplyToneFilters();
+    }
+
+    private void ApplyToneFilters()
+    {
         const int sr = AudioSynthesizerAndBpm.EngineSampleRate;
-        if (val < -0.04)
+        double lowDb = _userLowDb, midDb = _userMidDb, highDb = _userHighDb;
+        double lpFreq = 20000, lpQ = 0.707, hpFreq = 20, hpQ = 0.707;
+
+        if (_userFilterVal < -0.04)
         {
-            double freq = Math.Max(80, 20000.0 * Math.Pow(10.0, val * 1.9));
-            _filterLp.SetCoefficients(BiquadType.LowPass, sr, freq, 2.0);
-            _filterHp.SetCoefficients(BiquadType.HighPass, sr, 20, 0.707);
+            lpFreq = Math.Max(80, 20000.0 * Math.Pow(10.0, _userFilterVal * 1.9));
+            lpQ = 2.0;
         }
-        else if (val > 0.04)
+        else if (_userFilterVal > 0.04)
         {
-            double freq = Math.Min(12000, 20.0 * Math.Pow(10.0, val * 2.5));
-            _filterHp.SetCoefficients(BiquadType.HighPass, sr, freq, 2.0);
-            _filterLp.SetCoefficients(BiquadType.LowPass, sr, 20000, 0.707);
+            hpFreq = Math.Min(12000, 20.0 * Math.Pow(10.0, _userFilterVal * 2.5));
+            hpQ = 2.0;
         }
-        else
+
+        if (StemMode == 1) // Vocal Focus
         {
-            _filterLp.SetCoefficients(BiquadType.LowPass, sr, 20000, 0.707);
-            _filterHp.SetCoefficients(BiquadType.HighPass, sr, 20, 0.707);
+            lowDb = -20;
+            midDb += 5;
+            hpFreq = Math.Max(hpFreq, 280);
+            lpFreq = Math.Min(lpFreq, 6500);
         }
+        else if (StemMode == 3) // Bass Kill
+        {
+            lowDb = -24;
+            hpFreq = Math.Max(hpFreq, 210);
+        }
+
+        _eqLow.SetCoefficients(BiquadType.LowShelf, sr, 250, 0.707, lowDb);
+        _eqMid.SetCoefficients(BiquadType.Peaking, sr, 1000, 1.0, midDb);
+        _eqHigh.SetCoefficients(BiquadType.HighShelf, sr, 4000, 0.707, highDb);
+        _filterLp.SetCoefficients(BiquadType.LowPass, sr, lpFreq, lpQ);
+        _filterHp.SetCoefficients(BiquadType.HighPass, sr, hpFreq, hpQ);
     }
 
     public void RenderStereoFrames(float[] outInterleaved, int frames)
@@ -184,6 +214,16 @@ public sealed class DeckEngine
             _eqHigh.Process(ref l, ref r);
             _filterLp.Process(ref l, ref r);
             _filterHp.Process(ref l, ref r);
+
+            if (StemMode == 2) // Instrumental: Center Vocal Cancel + Keep 160Hz Sub-Bass
+            {
+                float subL = l, subR = r;
+                _stemSubLp.Process(ref subL, ref subR);
+                float subMono = (subL + subR) * 0.5f;
+                float side = (l - r) * 0.78f;
+                l = subMono + side;
+                r = subMono - side;
+            }
 
             float dL = _echoL.ReadInterpolated(echoSamples);
             float dR = _echoR.ReadInterpolated(echoSamples);
